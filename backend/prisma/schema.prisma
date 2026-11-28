@@ -1,0 +1,114 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+enum Role { SUPER_ADMIN UNIVERSITY_ADMIN REGISTRAR PROFESSOR STUDENT IT_SUPPORT }
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String
+  role         Role
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  student      Student?
+  professor    Professor?
+  logins       LoginHistory[]
+}
+model Department {
+  id Int @id @default(autoincrement())
+  code String @unique
+  name String @unique
+  description String
+  students Student[]
+  professors Professor[]
+  courses Course[]
+  announcements Announcement[]
+}
+model Student {
+  id Int @id @default(autoincrement())
+  studentNo String @unique
+  userId Int @unique
+  user User @relation(fields: [userId], references: [id])
+  firstName String
+  lastName String
+  dateOfBirth DateTime
+  departmentId Int
+  department Department @relation(fields: [departmentId], references: [id])
+  program String
+  yearLevel Int
+  status String
+  phone String
+  address String
+  admittedAt DateTime
+  standing String
+  enrollments Enrollment[]
+  @@index([departmentId])
+  @@index([lastName])
+}
+model Professor {
+  id Int @id @default(autoincrement())
+  userId Int @unique
+  user User @relation(fields: [userId], references: [id])
+  firstName String
+  lastName String
+  title String
+  departmentId Int
+  department Department @relation(fields: [departmentId], references: [id])
+  courses Course[]
+}
+model Semester {
+  id Int @id @default(autoincrement())
+  name String @unique
+  startsOn DateTime
+  endsOn DateTime
+  courses Course[]
+}
+model Course {
+  id Int @id @default(autoincrement())
+  code String @unique
+  title String
+  credits Int
+  departmentId Int
+  department Department @relation(fields: [departmentId], references: [id])
+  professorId Int
+  professor Professor @relation(fields: [professorId], references: [id])
+  semesterId Int
+  semester Semester @relation(fields: [semesterId], references: [id])
+  enrollments Enrollment[]
+  @@index([departmentId])
+}
+model Enrollment {
+  id Int @id @default(autoincrement())
+  studentId Int
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  courseId Int
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  grade Grade?
+  @@unique([studentId, courseId])
+}
+model Grade {
+  id Int @id @default(autoincrement())
+  enrollmentId Int @unique
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  score Int
+  letter String
+}
+model Announcement {
+  id Int @id @default(autoincrement())
+  title String
+  body String
+  departmentId Int?
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  publishedAt DateTime @default(now())
+  @@index([publishedAt])
+}
+model LoginHistory {
+  id Int @id @default(autoincrement())
+  userId Int?
+  user User? @relation(fields: [userId], references: [id])
+  email String
+  success Boolean
+  ip String
+  userAgent String
+  createdAt DateTime @default(now())
+}
